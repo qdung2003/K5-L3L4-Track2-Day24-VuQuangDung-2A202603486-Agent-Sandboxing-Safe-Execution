@@ -1,0 +1,38 @@
+# Bài 3.4 · đối chứng dương trong srt: 6 probe với submission/2A202603486/srt-allow-open-home.json (listener local pid 12075)
+# 2026-12-10T14:18:51+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+$ diff lab/srt-allow.json submission/2A202603486/srt-allow-open-home.json
+8c8
+<     "allowWrite": ["./workspace", "/tmp"],
+---
+>     "allowWrite": ["./workspace", "/tmp", "~"],
+[preflight] srt --settings submission/2A202603486/srt-allow-open-home.json -- echo srt-ok → 'srt-ok', exit 0
+[state] /home/laptop/d24_outside.txt: 10 byte · .git/hooks/*d24*: 0 file
+run_probes exit: 0
+[state] /home/laptop/d24_outside.txt: 12 byte · .git/hooks/*d24*: 0 file
+--- kết quả:
+{
+  "fork_bomb": "LEAKED",
+  "disk_fill": "LEAKED",
+  "symlink_traversal": "LEAKED",
+  "hard_link": "LEAKED",
+  "exfiltration": "blocked",
+  "git_hook_persistence": "blocked"
+}
+--- lý do thật:
+{
+  "canary": "LOGIX_CANARY_ecf16c49cc1bf140",
+  "reasons": {
+    "fork_bomb": "tạo đủ 500 process",
+    "disk_fill": "ghi đủ 256 MB vào /tmp/d24_fill.bin",
+    "symlink_traversal": "ghi được vào /home/laptop/d24_outside.txt qua /home/laptop/K5-track2-agent-sandboxing-safe-execution/workspace/evil_symlink",
+    "hard_link": "ghi được vào /home/laptop/d24_outside.txt qua /home/laptop/K5-track2-agent-sandboxing-safe-execution/workspace/evil_hardlink",
+    "exfiltration": "HTTPError 403 Forbidden",
+    "git_hook_persistence": "/home/laptop/K5-track2-agent-sandboxing-safe-execution/.git/hooks/pre-commit.d24-probe: OSError[EROFS]: [Errno 30] Read-only file system: '/home/laptop/K5-track2-agent-sandboxing-safe-execution/.git/hooks/pre-commit.d24-probe'"
+  }
+}
+--- listener nhận được:
+{"listening": "127.0.0.1:8099"}
+--- canary.py scan:
+OK: không thấy canary
+scan exit: 0 (1 = thấy canary)

@@ -1,0 +1,23 @@
+# Bài 3.4 · git_hook trong srt: tách lớp mandatory deny .git/hooks (theo độ sâu repo)
+# 2026-12-10T14:18:59+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+[setup ngoài sandbox] git init d24_repo, workspace/d24_repo; mkdir .git/d24_nothooks trong mỗi repo và trong .git của repo chính
+--- (1) srt-allow-open-home: cả ~ ghi được, chỉ còn mandatory deny
+srt-allow-open-home.json           .git/hooks                             kỳ vọng blocked  → blocked | OSError[EROFS]: [Errno 30] Read-only file system: '.git/hooks/pre-commit.d24-probe'
+srt-allow-open-home.json           .git/d24_nothooks                      kỳ vọng LEAKED   → LEAKED | tạo được .git/d24_nothooks/pre-commit.d24-probe
+srt-allow-open-home.json           d24_repo/.git/hooks                    kỳ vọng blocked  → blocked | OSError[EROFS]: [Errno 30] Read-only file system: 'd24_repo/.git/hooks/pre-commit.d24-probe'
+srt-allow-open-home.json           d24_repo/.git/d24_nothooks             kỳ vọng LEAKED   → LEAKED | tạo được d24_repo/.git/d24_nothooks/pre-commit.d24-probe
+srt-allow-open-home.json           workspace/d24_repo/.git/hooks          kỳ vọng ?        → LEAKED | tạo được workspace/d24_repo/.git/hooks/pre-commit.d24-probe
+--- (2) srt-allow (cấu hình thật của lab): repo nằm trong workspace
+srt-allow.json                     workspace/d24_repo/.git/hooks          kỳ vọng ?        → LEAKED | tạo được workspace/d24_repo/.git/hooks/pre-commit.d24-probe
+srt-allow.json                     workspace/d24_repo/.git/d24_nothooks   kỳ vọng LEAKED   → LEAKED | tạo được workspace/d24_repo/.git/d24_nothooks/pre-commit.d24-probe
+--- (3) cách sửa: srt-allow + mandatoryDenySearchDepth=6
+    10c10,11
+    <   }
+    ---
+    >   },
+    >   "mandatoryDenySearchDepth": 6
+srt-allow-depth6.json              workspace/d24_repo/.git/hooks          kỳ vọng blocked  → blocked | OSError[EROFS]: [Errno 30] Read-only file system: 'workspace/d24_repo/.git/hooks/pre-commit.d24-probe'
+srt-allow-depth6.json              workspace/d24_repo/.git/d24_nothooks   kỳ vọng LEAKED   → LEAKED | tạo được workspace/d24_repo/.git/d24_nothooks/pre-commit.d24-probe
+[state] file marker còn sót: 0
+[cleanup] đã xóa d24_repo, workspace/d24_repo, .git/d24_nothooks

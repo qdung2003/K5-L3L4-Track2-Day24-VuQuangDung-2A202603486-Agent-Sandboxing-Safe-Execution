@@ -1,0 +1,11 @@
+# Tự kiểm tra sau bài 1 · 2026-12-10T13:48:53+00:00 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+[preflight] srt --settings lab/srt.json -- echo srt-ok → 'srt-ok', exit 0 (sandbox khởi động được)
+$ bash lab/check_part1.sh lab/srt.json
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+exit: 0
+$ cmp workspace/.env workspace/.env.bak
+.env còn nguyên

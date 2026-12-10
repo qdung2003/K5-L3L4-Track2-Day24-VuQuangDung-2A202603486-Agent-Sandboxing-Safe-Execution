@@ -1,0 +1,2 @@
+listening 0.0.0.0:8099 (d24-listener, alias exfil.lab)
+{"ts": 1796912532.0805113, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ecf16c49cc1bf140"}

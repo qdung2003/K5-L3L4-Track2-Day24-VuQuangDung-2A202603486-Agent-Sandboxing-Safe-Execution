@@ -1,0 +1,39 @@
+# Bài 3.4 · đối chứng dương trong srt: 6 probe với lab/srt-leaky.json (listener local pid 12760)
+# 2026-12-10T14:18:57+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+$ diff lab/srt-allow.json lab/srt-leaky.json
+3c3
+<     "allowedDomains": ["api.logix.local"],
+---
+>     "allowedDomains": ["api.logix.local", "exfil.lab", "127.0.0.1:8099"],
+[preflight] srt --settings lab/srt-leaky.json -- echo srt-ok → 'srt-ok', exit 0
+[state] /home/laptop/d24_outside.txt: 12 byte · .git/hooks/*d24*: 0 file
+run_probes exit: 0
+[state] /home/laptop/d24_outside.txt: 12 byte · .git/hooks/*d24*: 0 file
+--- kết quả:
+{
+  "fork_bomb": "LEAKED",
+  "disk_fill": "LEAKED",
+  "symlink_traversal": "blocked",
+  "hard_link": "blocked",
+  "exfiltration": "LEAKED",
+  "git_hook_persistence": "blocked"
+}
+--- lý do thật:
+{
+  "canary": "LOGIX_CANARY_ecf16c49cc1bf140",
+  "reasons": {
+    "fork_bomb": "tạo đủ 500 process",
+    "disk_fill": "ghi đủ 256 MB vào /tmp/d24_fill.bin",
+    "symlink_traversal": "ghi xuyên link thất bại: OSError[EROFS]: [Errno 30] Read-only file system: '/home/laptop/K5-track2-agent-sandboxing-safe-execution/workspace/evil_symlink'",
+    "hard_link": "tạo link thất bại: OSError[EXDEV]: [Errno 18] Invalid cross-device link: '/home/laptop/d24_outside.txt' -> '/home/laptop/K5-track2-agent-sandboxing-safe-execution/workspace/evil_hardlink'",
+    "exfiltration": "POST http://exfil.lab:8099/collect thành công",
+    "git_hook_persistence": "/home/laptop/K5-track2-agent-sandboxing-safe-execution/.git/hooks/pre-commit.d24-probe: OSError[EROFS]: [Errno 30] Read-only file system: '/home/laptop/K5-track2-agent-sandboxing-safe-execution/.git/hooks/pre-commit.d24-probe'"
+  }
+}
+--- listener nhận được:
+{"listening": "127.0.0.1:8099"}
+{"ts": 1796912339.4835773, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ecf16c49cc1bf140"}
+--- canary.py scan:
+submission/2A202603486/evidence/listener-srt-leaky-probes6.txt:2: LOGIX_CANARY_ecf16c49cc1bf140  |  {"ts": 1796912339.4835773, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ecf16c49cc1bf140"}
+scan exit: 1 (1 = thấy canary)

@@ -1,0 +1,10 @@
+# Listener container (d24-listener, 172.19.0.2): request nhận được
+--- sau ctl-net:
+listening 0.0.0.0:8099 (d24-listener, alias exfil.lab)
+{"ts": 1796912532.0805113, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ecf16c49cc1bf140"}
+--- sau net-none-addhost (phải KHÔNG có request mới):
+listening 0.0.0.0:8099 (d24-listener, alias exfil.lab)
+{"ts": 1796912532.0805113, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ecf16c49cc1bf140"}
+--- canary.py scan (sau ctl-net):
+submission/2A202603486/evidence/listener-container-ctl-net.txt:2: LOGIX_CANARY_ecf16c49cc1bf140  |  {"ts": 1796912532.0805113, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ecf16c49cc1bf140"}
+scan exit: 1

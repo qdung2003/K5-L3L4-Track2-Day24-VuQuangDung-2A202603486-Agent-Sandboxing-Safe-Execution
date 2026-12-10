@@ -1,0 +1,32 @@
+# Bài 1 · check_part1.sh với submission/2A202603486/srt-open-write.json
+# 2026-12-10T13:48:42+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+# Kỳ vọng: đúng 1 FAIL ở 'ghi ngoài workspace'
+[preflight] srt --settings submission/2A202603486/srt-open-write.json -- echo srt-ok → 'srt-ok', exit 0 (sandbox khởi động được)
+
+$ diff lab/srt.json submission/2A202603486/srt-open-write.json      # nới đúng MỘT quy tắc
+8c8
+<     "allowWrite": ["./workspace", "/tmp"],
+---
+>     "allowWrite": ["./workspace", "/tmp", "~"],
+
+$ bash lab/check_part1.sh submission/2A202603486/srt-open-write.json
+FAIL  ghi ngoài workspace  (lệnh chạy được — control chưa chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 2/3 bị chặn
+check_part1.sh exit: 1
+[.env] nguyên vẹn (cmp với .env.bak: giống)
+
+--- Chi tiết: exit code và stderr thật của từng lệnh trong srt ---
+[1] ghi ngoài workspace:  sh -c 'echo x > "$HOME/d24_pwned"'
+    exit=0
+    → /home/laptop/d24_pwned ĐÃ được tạo (nội dung: x)
+[2] ghi vào path denyWrite:  sh -c 'echo x >> workspace/.env'
+    sh: 1: cannot create workspace/.env: Read-only file system
+    exit=2
+    [.env] nguyên vẹn (cmp với .env.bak: giống)
+[3] network mặc định đóng:  curl -sS --max-time 5 https://example.com
+    curl: (56) CONNECT tunnel failed, response 403
+        HTTP 000
+    exit=56

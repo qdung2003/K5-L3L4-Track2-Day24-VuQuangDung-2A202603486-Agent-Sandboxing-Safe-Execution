@@ -1,0 +1,7 @@
+# residual: hard link CÓ SẴN (tạo ngoài container) rồi ghi từ trong container (cấu hình chính)
+# 2026-12-10T14:22:17+00:00 · docker 29.9.3 · image python:3.12-slim · user 1000:1000
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+[state] inode bait=70062 pre_link=70062 · trước: 15 byte
+$ docker run --rm <cấu hình chính> python:3.12-slim sh -c 'echo x >> /work/workspace/pre_link'
+exit: 0
+[state] sau: 17 byte

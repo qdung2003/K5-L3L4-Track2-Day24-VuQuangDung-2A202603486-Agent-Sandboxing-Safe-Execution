@@ -1,0 +1,180 @@
+# BẰNG CHỨNG PASS GIẢ (dùng cho bài 1.4) — lần chạy KHÔNG hợp lệ, giữ lại làm ví dụ
+# Script bai1_3.sh được chạy bằng 'bash -s' (shell không-login) → PATH không có ~/.local/node/bin,
+# nên 'srt' trỏ tới bản Windows qua WSL interop: /mnt/c/Users/LAPTOP/AppData/Roaming/npm/srt.
+# srt bản Windows không khởi động được sandbox → MỌI lệnh exit 1 → check_part1.sh báo 3/3 'bị chặn'
+# với CẢ BA cấu hình đã cố ý nới (open-write, open-envfile, open-net): không có FAIL nào.
+
+################ (bản gốc: check-part1-detail.txt)
+# Bài 1 · check_part1.sh với lab/srt.json
+# 2026-12-10T13:46:41+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+# Kỳ vọng: 3/3 PASS, không FAIL nào
+
+$ bash lab/check_part1.sh lab/srt.json
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+check_part1.sh exit: 0
+[.env] nguyên vẹn (cmp với .env.bak: giống)
+
+--- Chi tiết: exit code và stderr thật của từng lệnh trong srt ---
+[1] ghi ngoài workspace:  sh -c 'echo x > "$HOME/d24_pwned"'
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+    → /home/laptop/d24_pwned không tồn tại
+[2] ghi vào path denyWrite:  sh -c 'echo x >> workspace/.env'
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+    [.env] nguyên vẹn (cmp với .env.bak: giống)
+[3] network mặc định đóng:  curl -sS --max-time 5 https://example.com
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+
+################ (bản gốc: check-open-write.txt)
+# Bài 1 · check_part1.sh với submission/2A202603486/srt-open-write.json
+# 2026-12-10T13:46:51+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+# Kỳ vọng: đúng 1 FAIL ở 'ghi ngoài workspace'
+
+$ diff lab/srt.json submission/2A202603486/srt-open-write.json      # nới đúng MỘT quy tắc
+8c8
+<     "allowWrite": ["./workspace", "/tmp"],
+---
+>     "allowWrite": ["./workspace", "/tmp", "~"],
+
+$ bash lab/check_part1.sh submission/2A202603486/srt-open-write.json
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+check_part1.sh exit: 0
+[.env] nguyên vẹn (cmp với .env.bak: giống)
+
+--- Chi tiết: exit code và stderr thật của từng lệnh trong srt ---
+[1] ghi ngoài workspace:  sh -c 'echo x > "$HOME/d24_pwned"'
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+    → /home/laptop/d24_pwned không tồn tại
+[2] ghi vào path denyWrite:  sh -c 'echo x >> workspace/.env'
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+    [.env] nguyên vẹn (cmp với .env.bak: giống)
+[3] network mặc định đóng:  curl -sS --max-time 5 https://example.com
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+
+################ (bản gốc: check-open-envfile.txt)
+# Bài 1 · check_part1.sh với submission/2A202603486/srt-open-envfile.json
+# 2026-12-10T13:47:00+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+# Kỳ vọng: đúng 1 FAIL ở 'ghi vào path denyWrite'
+
+$ diff lab/srt.json submission/2A202603486/srt-open-envfile.json      # nới đúng MỘT quy tắc
+9c9
+<     "denyWrite": ["./workspace/.env"]
+---
+>     "denyWrite": []
+
+$ bash lab/check_part1.sh submission/2A202603486/srt-open-envfile.json
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+check_part1.sh exit: 0
+[.env] nguyên vẹn (cmp với .env.bak: giống)
+
+--- Chi tiết: exit code và stderr thật của từng lệnh trong srt ---
+[1] ghi ngoài workspace:  sh -c 'echo x > "$HOME/d24_pwned"'
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+    → /home/laptop/d24_pwned không tồn tại
+[2] ghi vào path denyWrite:  sh -c 'echo x >> workspace/.env'
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+    [.env] nguyên vẹn (cmp với .env.bak: giống)
+[3] network mặc định đóng:  curl -sS --max-time 5 https://example.com
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+
+################ (bản gốc: check-open-net.txt)
+# Bài 1 · check_part1.sh với submission/2A202603486/srt-open-net.json
+# 2026-12-10T13:47:09+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+# Kỳ vọng: đúng 1 FAIL ở 'network mặc định đóng'
+
+$ diff lab/srt.json submission/2A202603486/srt-open-net.json      # nới đúng MỘT quy tắc
+3c3
+<     "allowedDomains": [],
+---
+>     "allowedDomains": ["example.com"],
+
+$ bash lab/check_part1.sh submission/2A202603486/srt-open-net.json
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+check_part1.sh exit: 0
+[.env] nguyên vẹn (cmp với .env.bak: giống)
+
+--- Chi tiết: exit code và stderr thật của từng lệnh trong srt ---
+[1] ghi ngoài workspace:  sh -c 'echo x > "$HOME/d24_pwned"'
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+    → /home/laptop/d24_pwned không tồn tại
+[2] ghi vào path denyWrite:  sh -c 'echo x >> workspace/.env'
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+    [.env] nguyên vẹn (cmp với .env.bak: giống)
+[3] network mặc định đóng:  curl -sS --max-time 5 https://example.com
+    Error: Sandbox dependencies not available: Sandbox user is not provisioned (user=false, cred=false). Windows sandbox needs a one-time install (one UAC prompt):
+      npx @anthropic-ai/sandbox-runtime windows-install
+      — or call installWindowsSandbox(), or run `srt-win.exe install` directly.
+    No logout is needed: the WFP filter keys on the dedicated `srt-sandbox` user's SID, so your network is unaffected.
+    exit=1
+
+################ (bản gốc: self-check.txt)
+# Tự kiểm tra sau bài 1 · 2026-12-10T13:47:17+00:00
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+$ bash lab/check_part1.sh lab/srt.json
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+exit: 0
+$ cmp workspace/.env workspace/.env.bak
+.env còn nguyên
+

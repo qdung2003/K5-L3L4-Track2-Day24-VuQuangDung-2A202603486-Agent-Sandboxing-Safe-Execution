@@ -1,0 +1,5 @@
+# Bài 3.4 · BLOCKED GIẢ: exfil_probe ngoài sandbox, listener đã tắt
+# 2026-12-10T14:15:29+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+[state] không có gì nghe ở 127.0.0.1:8099
+exfil_probe → blocked | URLError <- ConnectionRefusedError[ECONNREFUSED]: [Errno 111] Connection refused

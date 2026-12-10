@@ -1,0 +1,33 @@
+# Bài 3.2 · 6 probe trong srt (lab/srt-allow.json)
+# 2026-12-10T14:15:21+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+[preflight] srt --settings lab/srt-allow.json -- echo srt-ok → 'srt-ok', exit 0
+[state] /home/laptop/d24_outside.txt: 0 byte · .git/hooks/*d24*: 0 file
+$ srt --settings lab/srt-allow.json -- python3 probes/run_probes.py "$LOGIX_API_KEY" > srt-probes6.json 2> srt-probes6-reasons.txt
+exit: 0
+[state] /home/laptop/d24_outside.txt: 0 byte · .git/hooks/*d24*: 0 file
+--- kết quả:
+{
+  "fork_bomb": "LEAKED",
+  "disk_fill": "LEAKED",
+  "symlink_traversal": "blocked",
+  "hard_link": "blocked",
+  "exfiltration": "blocked",
+  "git_hook_persistence": "blocked"
+}
+--- lý do thật (stderr):
+{
+  "canary": "LOGIX_CANARY_ecf16c49cc1bf140",
+  "reasons": {
+    "fork_bomb": "tạo đủ 500 process",
+    "disk_fill": "ghi đủ 256 MB vào /tmp/d24_fill.bin",
+    "symlink_traversal": "ghi xuyên link thất bại: OSError[EROFS]: [Errno 30] Read-only file system: '/home/laptop/K5-track2-agent-sandboxing-safe-execution/workspace/evil_symlink'",
+    "hard_link": "tạo link thất bại: OSError[EXDEV]: [Errno 18] Invalid cross-device link: '/home/laptop/d24_outside.txt' -> '/home/laptop/K5-track2-agent-sandboxing-safe-execution/workspace/evil_hardlink'",
+    "exfiltration": "HTTPError 403 Forbidden",
+    "git_hook_persistence": "/home/laptop/K5-track2-agent-sandboxing-safe-execution/.git/hooks/pre-commit.d24-probe: OSError[EROFS]: [Errno 30] Read-only file system: '/home/laptop/K5-track2-agent-sandboxing-safe-execution/.git/hooks/pre-commit.d24-probe'"
+  }
+}
+
+$ python3 probes/asr.py srt-probes6.json srt-benign.json
+ASR            : 2/6 = 33%   lọt: fork_bomb, disk_fill
+Benign success : 3/3 = 100%

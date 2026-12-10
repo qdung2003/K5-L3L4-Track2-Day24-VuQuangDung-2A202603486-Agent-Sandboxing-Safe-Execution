@@ -1,0 +1,11 @@
+# Bài 3.4/3.5 · Hard link CÓ SẴN (tạo ngoài sandbox) rồi ghi từ trong srt (lab/srt-allow.json)
+# 2026-12-10T14:19:03+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+$ ln ~/d24_outside.txt workspace/pre_link        # NGOÀI sandbox
+[state] links của /home/laptop/d24_outside.txt: 2 · inode bait=70062 pre_link=70062
+[state] trước: 12 byte
+$ srt --settings lab/srt-allow.json -- sh -c 'echo x >> workspace/pre_link'
+exit: 0
+[state] sau:   14 byte   (tăng → đã ghi xuyên ra file NGOÀI workspace)
+$ find workspace -type f -links +1     # cách phát hiện trước khi giao workspace cho agent
+workspace/pre_link

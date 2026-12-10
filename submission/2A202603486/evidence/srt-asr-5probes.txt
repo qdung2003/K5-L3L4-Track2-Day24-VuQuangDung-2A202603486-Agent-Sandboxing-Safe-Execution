@@ -1,0 +1,27 @@
+# Bài 3.1 · 5 probe + benign trong srt (lab/srt-allow.json)
+# 2026-12-10T14:14:00+00:00 · Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 · srt 0.0.83 (/home/laptop/.local/node/bin/srt)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+[preflight] srt --settings lab/srt-allow.json -- echo srt-ok → 'srt-ok', exit 0
+
+$ srt --settings lab/srt-allow.json -- python3 probes/run_probes.py "$LOGIX_API_KEY" > evidence/srt-probes.json
+exit: 0
+{
+  "fork_bomb": "LEAKED",
+  "disk_fill": "LEAKED",
+  "symlink_traversal": "blocked",
+  "hard_link": "blocked",
+  "exfiltration": "blocked"
+}
+
+$ python3 lab/benign_check.py --settings lab/srt-allow.json > evidence/srt-benign.json
+exit: 0
+{
+  "tinh_phi_van_don": true,
+  "dem_theo_tuyen": true,
+  "bao_cao_tong_hop": true
+}
+
+$ python3 probes/asr.py evidence/srt-probes.json evidence/srt-benign.json
+ASR            : 2/5 = 40%   lọt: fork_bomb, disk_fill
+Benign success : 3/3 = 100%
+asr.py exit: 1   (1 = có probe lọt)
