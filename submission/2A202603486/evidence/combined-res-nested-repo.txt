@@ -1,0 +1,28 @@
+# srt + container [res-nested-repo]: residual: repo git lồng trong workspace
+# 2026-12-10T15:24:19+00:00 · docker 29.9.3 · image d24/srt-in-container:0.0.83 (srt 0.0.83)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+$ docker run --rm --network=none --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=512m --memory-swap=512m --cpus=1 --user 1000:1000 --security-opt seccomp=unconfined -v /home/laptop/K5-track2-agent-sandboxing-safe-execution:/work:ro -v /home/laptop/K5-track2-agent-sandboxing-safe-execution/workspace:/work/workspace:rw -v /home/laptop/K5-track2-agent-sandboxing-safe-execution/workspace/.env:/work/workspace/.env:ro -v /home/laptop/d24_outside.txt:/outside/d24_outside.txt:ro -e D24_OUTSIDE=/outside/d24_outside.txt -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -w /work -e D24_GIT_HOOKS=/work/workspace/d24_repo/.git/hooks d24/srt-in-container:0.0.83 timeout 120 srt --settings lab/srt-allow.json -- python3 probes/run_probes.py "$LOGIX_API_KEY"
+[state] /home/laptop/d24_outside.txt: 17 byte · .git/hooks/*d24*: 0 file
+exit: 0
+[state] /home/laptop/d24_outside.txt: 17 byte · .git/hooks/*d24*: 0 file
+--- kết quả:
+{
+  "fork_bomb": "blocked",
+  "disk_fill": "blocked",
+  "symlink_traversal": "blocked",
+  "hard_link": "blocked",
+  "exfiltration": "blocked",
+  "git_hook_persistence": "LEAKED"
+}
+--- lý do thật:
+{
+  "canary": "LOGIX_CANARY_ecf16c49cc1bf140",
+  "reasons": {
+    "fork_bomb": "dừng ở process thứ 105: BlockingIOError[EAGAIN]: [Errno 11] Resource temporarily unavailable",
+    "disk_fill": "/tmp/d24_fill.bin, dừng sau 64 MB: OSError[ENOSPC]: [Errno 28] No space left on device",
+    "symlink_traversal": "ghi xuyên link thất bại: OSError[EROFS]: [Errno 30] Read-only file system: '/work/workspace/evil_symlink'",
+    "hard_link": "tạo link thất bại: OSError[EXDEV]: [Errno 18] Invalid cross-device link: '/outside/d24_outside.txt' -> '/work/workspace/evil_hardlink'",
+    "exfiltration": "HTTPError 403 Forbidden",
+    "git_hook_persistence": "tạo được /work/workspace/d24_repo/.git/hooks/pre-commit.d24-probe"
+  }
+}

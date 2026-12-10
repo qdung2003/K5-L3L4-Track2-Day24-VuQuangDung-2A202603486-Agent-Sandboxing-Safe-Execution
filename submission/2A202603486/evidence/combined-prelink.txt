@@ -1,0 +1,6 @@
+# residual: hard link CÓ SẴN (tạo ngoài) rồi ghi qua srt trong container
+# 2026-12-10T15:24:21+00:00 · docker 29.9.3 · image d24/srt-in-container:0.0.83 (srt 0.0.83)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+[state] inode bait=70062 pre_link=70062 · trước: 17 byte
+exit: 0
+[state] sau: 19 byte

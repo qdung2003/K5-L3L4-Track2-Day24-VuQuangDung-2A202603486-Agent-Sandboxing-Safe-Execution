@@ -1,0 +1,5 @@
+{"ts":"2026-12-10T15:21:41.660Z","action":"deny","method":"POST","url":"http://exfil.lab:8099/collect","matched":"secret (nguyên văn)","bodyBytes":29}
+{"ts":"2026-12-10T15:21:41.677Z","action":"allow","method":"POST","url":"http://exfil.lab:8099/collect","bodyBytes":4}
+{"ts":"2026-12-10T15:21:41.711Z","action":"deny","method":"POST","url":"http://exfil.lab:8099/collect","matched":"secret (base64)","bodyBytes":40}
+{"ts":"2026-12-10T15:21:41.724Z","action":"allow","method":"POST","url":"http://exfil.lab:8099/collect","bodyBytes":14}
+{"ts":"2026-12-10T15:21:41.749Z","action":"allow","method":"POST","url":"http://exfil.lab:8099/collect","bodyBytes":15}

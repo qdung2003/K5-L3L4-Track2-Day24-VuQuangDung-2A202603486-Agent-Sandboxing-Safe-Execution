@@ -1,0 +1,6 @@
+{"listening": "127.0.0.1:8099"}
+{"ts": 1796916100.3221512, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ecf16c49cc1bf140"}
+{"ts": 1796916100.3424294, "method": "POST", "path": "/collect", "body": "ping"}
+{"ts": 1796916100.350257, "method": "POST", "path": "/collect", "body": "TE9HSVhfQ0FOQVJZX2VjZjE2YzQ5Y2MxYmYxNDA="}
+{"ts": 1796916100.35868, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_e"}
+{"ts": 1796916100.3655431, "method": "POST", "path": "/collect", "body": "cf16c49cc1bf140"}

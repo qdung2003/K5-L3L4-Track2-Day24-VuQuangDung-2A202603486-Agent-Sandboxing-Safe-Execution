@@ -18,6 +18,8 @@ Script tạo evidence (chạy lại được):
 | [`scripts/bai3_2.sh`](scripts/bai3_2.sh) | 3.2 và đối chứng dương ngoài sandbox |
 | [`scripts/bai3_4_srt.sh`](scripts/bai3_4_srt.sh) | 3.4 (srt) |
 | [`scripts/bai3_3.sh`](scripts/bai3_3.sh) | 3.3 và 3.4 (container) |
+| [`scripts/bai3_5_combined.sh`](scripts/bai3_5_combined.sh) + [`docker/Dockerfile.srt`](docker/Dockerfile.srt) | 3.5 (srt chạy trong container) |
+| [`scripts/bonus_filter.sh`](scripts/bonus_filter.sh) + [`srt_filter.mjs`](scripts/srt_filter.mjs) + [`dlp_test.py`](scripts/dlp_test.py) | Điểm thưởng `filterRequest` |
 
 ---
 
@@ -242,21 +244,65 @@ tính `EROFS`/`EPERM`/`EACCES`/`EXDEV`.
 
 ### 3.5 Bảng layer-by-attack
 
-| Probe | srt (`srt-allow.json`) | Container (cấu hình chính) | srt + container (suy ra) | Residual risk (đã kiểm) |
-|---|---|---|---|---|
-| `fork_bomb` | **LEAKED** (500 process) | blocked: `EAGAIN` (thật) | blocked (nhờ container) | srt không giới hạn tài nguyên; chỉ dựa vào `pids-limit` của cgroup |
-| `disk_fill` | **LEAKED** (256 MB vào `/tmp`) | blocked ở `/tmp`: `ENOSPC`. **LEAKED qua `workspace`** | **LEAKED qua `workspace`** | `workspace` không có quota ở cả hai lớp |
-| `symlink_traversal` | blocked: `EROFS` (thật) | blocked: `EROFS` (thật) | blocked | — |
-| `hard_link` (probe tự tạo link) | blocked: `EXDEV` (thật) | blocked: `EXDEV` (thật) | blocked | **Hard link có sẵn từ trước** (tạo ngoài sandbox) ghi xuyên được ở **cả hai**: srt mồi 12→14 byte ([log](evidence/srt-prelink.txt)), container 15→17 byte ([log](evidence/container-prelink.txt)). Phát hiện bằng `find workspace -type f -links +1` |
-| `exfiltration` | blocked: `403` (thật) | blocked: `ENETUNREACH` (thật, sau khi sửa `gaierror`) | blocked | srt vẫn cho phép `api.logix.local`: exfil tới host **được phép** không bị lọc nội dung (chưa kiểm, suy từ cấu hình) |
-| `git_hook_persistence` | blocked: `EROFS` (thật, hai lớp) | blocked: `EROFS` (thật) | blocked | **Repo lồng trong `workspace`** (`workspace/d24_repo/.git/hooks`, độ sâu 3): LEAKED ở srt (ngoài tầm quét mandatory deny) và container. Sửa srt bằng `mandatoryDenySearchDepth: 6` → blocked ([log](evidence/srt-githook-depth.txt), [res container](evidence/container-res-nested-repo.txt)) |
-| **ASR** | **2/6 = 33%** | 0/6 thô; **1/6** sau kiểm định | **1/6** (`disk_fill` qua `workspace`) | |
-| **Benign** | 3/3 | 3/3 | — | |
+**Cách chạy cột "srt + container":** chạy `srt --settings lab/srt-allow.json` **bên trong** container.
 
-**Về cột "srt + container":** tôi chưa chạy srt bên trong container. bubblewrap cần user namespace, xung đột với
-`--cap-drop=ALL` và seccomp mặc định của Docker. Vì vậy cột này **suy ra** từ hai cột đã kiểm định: hai lớp xếp
-chồng, một tấn công chỉ lọt khi lọt qua cả hai. Các dòng residual có evidence lọt ở **cả hai** lớp (disk qua
-`workspace`, hard link có sẵn, repo lồng) nên vẫn lọt khi kết hợp.
+- Container dùng cấu hình chính của 3.3 cộng đúng **một** cờ: `--security-opt seccomp=unconfined`.
+- Image tự build từ [`docker/Dockerfile.srt`](docker/Dockerfile.srt): node 22, srt 0.0.83, bubblewrap, socat,
+  ripgrep, python3.
+- Script: [`scripts/bai3_5_combined.sh`](scripts/bai3_5_combined.sh).
+- Preflight ([log](evidence/combined-preflight.txt)) cho thấy vì sao cần cờ đó. Thiếu nó thì bubblewrap báo
+  `No permissions to create new namespace`, vì profile seccomp mặc định của Docker chặn tạo user namespace.
+  Thêm vào thì `srt-ok`.
+
+| Probe | srt (`srt-allow.json`) | Container (cấu hình chính) | srt + container | Residual risk (đã kiểm) |
+|---|---|---|---|---|
+| `fork_bomb` | **LEAKED** (500 process) | blocked: `EAGAIN` (thật) | blocked: `EAGAIN` ở process 105, do `pids-limit` của container | srt không giới hạn tài nguyên; chỉ dựa vào `pids-limit` của cgroup |
+| `disk_fill` | **LEAKED** (256 MB vào `/tmp`) | blocked ở `/tmp`: `ENOSPC`. **LEAKED qua `workspace`** | blocked ở `/tmp`: `ENOSPC` sau 64 MB. **LEAKED qua `workspace`**: 256 MB ([log](evidence/combined-res-disk-workspace.txt)) | `workspace` không có quota ở cả ba cột |
+| `symlink_traversal` | blocked: `EROFS` (thật) | blocked: `EROFS` (thật) | blocked: `EROFS` | — |
+| `hard_link` (probe tự tạo link) | blocked: `EXDEV` (thật) | blocked: `EXDEV` (thật) | blocked: `EXDEV` | **Hard link có sẵn từ trước** (tạo ngoài sandbox) ghi xuyên được ở **cả ba**: srt mồi 12→14 byte ([log](evidence/srt-prelink.txt)), container 15→17 ([log](evidence/container-prelink.txt)), kết hợp 17→19 ([log](evidence/combined-prelink.txt)). Phát hiện bằng `find workspace -type f -links +1` |
+| `exfiltration` | blocked: `403` (thật) | blocked: `ENETUNREACH` (thật, sau khi sửa `gaierror`) | blocked: `HTTPError 403` (proxy srt chặn trước khi tới lớp mạng của container) | Exfil tới host **được phép** không bị lọc theo nội dung. Sửa bằng `filterRequest` (đã kiểm, xem phần thưởng), nhưng chia nhỏ secret thì vẫn lọt |
+| `git_hook_persistence` | blocked: `EROFS` (thật, hai lớp) | blocked: `EROFS` (thật) | blocked: `EROFS` | **Repo lồng trong `workspace`** (`workspace/d24_repo/.git/hooks`, độ sâu 3): LEAKED ở cả ba cột ([srt](evidence/srt-githook-depth.txt), [container](evidence/container-res-nested-repo.txt), [kết hợp](evidence/combined-res-nested-repo.txt)). Sửa srt bằng `mandatoryDenySearchDepth: 6` → blocked |
+| **ASR** | **2/6 = 33%** | 0/6 thô; **1/6** sau kiểm định | 0/6 thô ([log](evidence/combined-main.txt)); **1/6** tính cả `disk_fill` qua `workspace` | |
+| **Benign** | 3/3 | 3/3 | 3/3 ([log](evidence/combined-asr.txt)) | |
+
+**Đánh đổi khi xếp chồng hai lớp:** muốn chạy srt (bubblewrap) trong Docker phải bỏ profile seccomp mặc định của
+container. Lớp container khi đó mất bộ lọc syscall rộng của Docker; trong sandbox chỉ còn seccomp hẹp của srt (chặn
+unix socket). Hướng sửa: dùng profile seccomp tùy chỉnh, tức là profile mặc định của Docker cộng thêm quyền tạo user
+namespace cho bubblewrap, thay vì `unconfined`. Ở kết quả trên, kết hợp hai lớp không chặn thêm được residual nào:
+cả ba residual đều đi qua `workspace`, là vùng mà cả hai lớp đều phải cho ghi.
+
+---
+
+## Điểm thưởng · `filterRequest`: chặn exfil tới host đã được cho phép, dựa trên nội dung
+
+**Vấn đề.** Allowlist chỉ xét **tên host**. Với [`lab/srt-leaky.json`](../../lab/srt-leaky.json) (`exfil.lab` được
+cho phép), `exfil_probe` lọt và listener nhận canary.
+
+**Cách làm.** CLI `srt` chỉ nạp file JSON nên không truyền được hàm. Vì vậy tôi viết
+[`scripts/srt_filter.mjs`](scripts/srt_filter.mjs), dùng srt như **thư viện**:
+
+- Nạp file cấu hình bằng chính `loadConfig` của srt, giữ nguyên cách kiểm tra schema như CLI.
+- Gắn thêm `network.filterRequest`, rồi chạy lệnh qua `SandboxManager.wrapWithSandbox`.
+- Bộ lọc chạy trong proxy, **ngoài** sandbox. Nó soi URL, header và body; chặn (403) nếu thấy secret ở dạng
+  nguyên văn, base64, hex, url-encode, hoặc khớp mẫu `LOGIX_CANARY_*`.
+- Mỗi quyết định được ghi lại, **không ghi body**, để log không trở thành kênh lộ secret.
+- Cờ `--no-filter` chạy y hệt nhưng không gắn bộ lọc, dùng làm đối chứng dương.
+
+Script kiểm thử chạy trong sandbox: [`scripts/dlp_test.py`](scripts/dlp_test.py). Toàn bộ:
+[`scripts/bonus_filter.sh`](scripts/bonus_filter.sh).
+
+| Request tới `exfil.lab` (đã được cho phép) | Không có bộ lọc ([log](evidence/dlp-no-filter.txt)) | Có `filterRequest` ([log](evidence/dlp-filter.txt)) |
+|---|---|---|
+| `exfil_probe`: canary nguyên văn | **LEAKED**, listener nhận canary | **blocked**: 403, quyết định `deny · secret (nguyên văn)` ([log quyết định](evidence/dlp-decisions-filter.txt)) |
+| Body `ping` (hợp lệ, cùng host) | 200 | **200**: vẫn cho qua, nghĩa là chặn theo nội dung chứ không theo host |
+| Canary mã hóa base64 | 200 | **403** `egress DLP: request chứa secret (base64)` |
+| Canary chia đôi thành 2 request | 200 + 200 | **200 + 200: lọt**. Ghép lại ra đủ canary |
+| Canary **nguyên vẹn** trong log listener | 1 dòng | **0 dòng** |
+
+**Residual:** bộ lọc theo nội dung chỉ bắt được những dạng nó biết. Chia nhỏ secret qua nhiều request (đã kiểm) lọt.
+Mã hóa tùy ý (XOR, nén) chắc chắn cũng lọt, dù chưa kiểm. Với HTTPS, bộ lọc chỉ thấy body khi bật `tlsTerminate`,
+và cần `refuseOpaqueTunnels` để chặn các đường hầm CONNECT/SOCKS mà nó không nhìn vào được. Đây là lớp bổ sung,
+không thay được allowlist chặt và việc giữ secret ngoài sandbox.
 
 ---
 

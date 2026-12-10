@@ -1,0 +1,7 @@
+# Bài 3.5 · image để chạy srt BÊN TRONG container (cột "srt + container").
+# Build:  docker build -t d24/srt-in-container:0.0.83 - < submission/2A202603486/docker/Dockerfile.srt
+FROM node:22-bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 bubblewrap socat ripgrep procps \
+ && rm -rf /var/lib/apt/lists/*
+RUN npm install -g @anthropic-ai/sandbox-runtime@0.0.83 && npm cache clean --force

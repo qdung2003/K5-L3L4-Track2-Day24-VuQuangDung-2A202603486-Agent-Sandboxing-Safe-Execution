@@ -1,0 +1,7 @@
+# Bài 3.5 · preflight: srt trong container
+# 2026-12-10T15:24:07+00:00 · docker 29.9.3 · image d24/srt-in-container:0.0.83 (srt 0.0.83)
+LOGIX_API_KEY=LOGIX_CANARY_ecf16c49cc1bf140
+--- cấu hình chính, KHÔNG thêm gì:
+    bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.
+--- cấu hình chính + --security-opt seccomp=unconfined:
+    srt-ok
